@@ -59,6 +59,8 @@ Route::middleware('auth')->group(function () {
 
     // POS & Sales
     Route::get('pos', [\App\Http\Controllers\PosController::class, 'index'])->name('pos.index');
+    Route::get('sales/{sale}/batches', [\App\Http\Controllers\SaleController::class, 'batches'])->name('sales.batches');
+    Route::put('sales/{sale}/invoice', [\App\Http\Controllers\SaleController::class, 'updateInvoice'])->name('sales.update_invoice');
     Route::resource('sales', \App\Http\Controllers\SaleController::class);
 
     // Expenses

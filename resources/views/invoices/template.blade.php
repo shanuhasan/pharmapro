@@ -23,12 +23,17 @@
         .items-table td.text-left { text-align: left; }
         .items-table td.text-right { text-align: right; }
         .items-table .no-border-bottom td { border-bottom: none; border-top: none; }
+        /* Outer edges are drawn by .invoice-box; avoid doubled (thick-looking) lines. */
+        .items-table tr td:first-child, .items-table tr th:first-child { border-left: none; }
+        .items-table tr td:last-child, .items-table tr th:last-child { border-right: none; }
+        .items-table thead th { border-top: none; }
         .items-table .bottom-border td { border-bottom: 1px solid #000; border-top: none; padding: 0; height: 0; }
         
         /* Footer/Summary section */
         .footer-table td { padding: 4px; vertical-align: top; }
         .footer-left { width: 65%; border-right: 1px solid #000; border-bottom: 1px solid #000; }
         .footer-right { width: 35%; border-bottom: 1px solid #000; padding: 0; }
+        .footer-table td.footer-right { padding: 0; } /* beat .footer-table td padding so summary lines meet the frame */
         
         .summary-box { width: 100%; border-collapse: collapse; }
         .summary-box td { border-bottom: 1px solid #000; padding: 4px; }
@@ -38,19 +43,19 @@
         .signatory { width: 100%; padding: 4px; text-align: right; margin-top: 30px; }
         .signatory span { border-top: 1px solid #000; padding: 4px 10px; font-weight: bold; display: inline-block; margin-right: 20px; }
         
+        /* DomPDF resolves % offsets against the page, so position the logo in px inside the items area. */
         .watermark {
             position: absolute;
-            top: 50%;
+            top: 30px;
             left: 0;
             width: 100%;
             text-align: center;
             opacity: 0.1;
             z-index: -1;
-            margin-top: -100px;
         }
         .watermark img {
-            max-width: 500px;
-            max-height: 500px;
+            max-width: 300px;
+            max-height: 170px;
         }
     </style>
 </head>
@@ -99,7 +104,7 @@
                 @endphp
                 @if($base64)
                     <div class="watermark">
-                        <img src="{{ $base64 }}" alt="Background Logo">
+                        <img src="{{ $base64 }}" alt="">
                     </div>
                 @endif
             @endif
@@ -175,7 +180,7 @@
                     </div>
                     
                     <div>
-                        <strong>Rs. {{ \Illuminate\Support\Number::spell($sale->total_amount) }} Only</strong>
+                        <strong>Rs. {{ amount_in_words($sale->total_amount) }} Only</strong>
                     </div>
                 </td>
                 

@@ -17,7 +17,7 @@
                     <i class="fas fa-user-edit mr-2"></i> Edit Patient
                 </button>
                 <a href="{{ route('sales.edit', $sale->id) }}" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded shadow flex items-center">
-                    <i class="fas fa-edit mr-2"></i> Full Edit Page
+                    <i class="fas fa-edit mr-2"></i> Edit Invoice
                 </a>
                 <a href="{{ route('invoice.print', $sale->id) }}" target="_blank" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded shadow flex items-center">
                     <i class="fas fa-print mr-2"></i> Print

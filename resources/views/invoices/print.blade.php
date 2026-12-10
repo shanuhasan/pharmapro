@@ -33,9 +33,19 @@
         .items-table td.text-left { text-align: left; }
         .items-table td.text-right { text-align: right; }
         .no-border-bottom td { border-bottom: none; border-top: none; }
+        /* Single-line borders: the invoice box draws the outer frame, so tables only draw inner lines.
+           (Cell borders on the outer edges would sit on top of the frame and look twice as thick.) */
+        .items-table tr > :first-child { border-left: 0; }
+        .items-table tr > :last-child { border-right: 0; }
+        .items-table thead th { border-top: 0; }
+        .items-table tbody tr:last-child td { border-bottom: 1px solid #000; }
         
         .summary-box { width: 100%; border-collapse: collapse; }
         .summary-box td { border: 1px solid #000; padding: 4px 6px; font-size: 12px; }
+        .summary-box tr > td:first-child { border-left: 0; }
+        .summary-box tr > td:last-child { border-right: 0; }
+        .summary-box tr:first-child td { border-top: 0; }
+        .summary-box tr:last-child td { border-bottom: 0; }
         
         .watermark {
             position: absolute;
@@ -114,7 +124,7 @@
         <div class="relative items-table-wrapper">
             @if(setting('pharmacy_logo'))
             <div class="watermark">
-                <img src="{{ asset(setting('pharmacy_logo')) }}" alt="Background Logo">
+                <img src="{{ asset(setting('pharmacy_logo')) }}" alt="" onerror="this.parentNode.style.display='none'">
             </div>
             @endif
             <table class="items-table border-t-0 border-l-0 border-r-0 relative z-10 bg-transparent">
@@ -164,12 +174,9 @@
                 <!-- Empty rows for spacing to match physical invoice feel -->
                 @for($i = $sale->saleItems->count(); $i < 8; $i++)
                 <tr class="no-border-bottom text-transparent">
-                    <td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>
+                    @for($c = 0; $c < 13; $c++)<td>&nbsp;</td>@endfor
                 </tr>
                 @endfor
-                
-                <!-- Bottom border line for the items area -->
-                <tr class="h-0"><td colspan="14" class="p-0 border-b border-black"></td></tr>
             </tbody>
             </table>
         </div>
@@ -189,7 +196,7 @@
                 </div>
                 
                 <div class="mt-4">
-                    <span class="font-bold">Rs. {{ \Illuminate\Support\Number::spell($sale->total_amount) }} Only</span>
+                    <span class="font-bold">Rs. {{ amount_in_words($sale->total_amount) }} Only</span>
                 </div>
             </div>
             

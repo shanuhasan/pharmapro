@@ -144,11 +144,12 @@ class PurchaseController extends Controller
 
     public function edit(Purchase $purchase)
     {
-        $purchase->load(['purchaseItems.medicine']);
+        $purchase->load(['purchaseItems.medicine', 'supplier', 'branch']);
         $branches = Branch::where('is_active', true)->get();
         $suppliers = Supplier::all();
         $medicines = Medicine::where('is_active', true)->get();
-        return view('purchases.edit', compact('purchase', 'branches', 'suppliers', 'medicines'));
+        $hasReturns = \App\Models\PurchaseReturn::where('purchase_id', $purchase->id)->exists();
+        return view('purchases.edit', compact('purchase', 'branches', 'suppliers', 'medicines', 'hasReturns'));
     }
 
     public function update(Request $request, Purchase $purchase)
@@ -179,6 +180,10 @@ class PurchaseController extends Controller
             'items.*.purchase_price' => 'required|numeric|min:0',
             'items.*.sale_price' => 'required|numeric|min:0',
         ]);
+
+        if (\App\Models\PurchaseReturn::where('purchase_id', $purchase->id)->exists()) {
+            return back()->with('error', 'This purchase has a supplier return recorded against it and can no longer be edited.')->withInput();
+        }
 
         DB::beginTransaction();
         try {
@@ -222,6 +227,7 @@ class PurchaseController extends Controller
                     $stock = \App\Models\Stock::where('branch_id', $change['branch_id'])
                         ->where('medicine_id', $change['medicine_id'])
                         ->where('batch_number', $change['batch_number'])
+                        ->lockForUpdate()
                         ->first();
                         
                     if (!$stock || $stock->quantity < abs($change['qty_change'])) {
@@ -236,9 +242,11 @@ class PurchaseController extends Controller
                     $stock = \App\Models\Stock::where('branch_id', $change['branch_id'])
                         ->where('medicine_id', $change['medicine_id'])
                         ->where('batch_number', $change['batch_number'])
+                        ->lockForUpdate()
                         ->first();
-                    
+
                     if ($stock) {
+                        $previous = (int) $stock->quantity;
                         $stock->quantity += $change['qty_change'];
                         if (isset($change['purchase_price'])) {
                             $stock->purchase_price = $change['purchase_price'];
@@ -246,8 +254,11 @@ class PurchaseController extends Controller
                             $stock->expiry_date = $change['expiry_date'] ?? $stock->expiry_date;
                         }
                         $stock->save();
+                        if ($change['qty_change'] !== 0) {
+                            $this->logPurchaseEdit($stock, $previous, $change['qty_change'], $purchase, $request->invoice_number);
+                        }
                     } else if ($change['qty_change'] > 0) {
-                        \App\Models\Stock::create([
+                        $stock = \App\Models\Stock::create([
                             'branch_id' => $change['branch_id'],
                             'medicine_id' => $change['medicine_id'],
                             'batch_number' => $change['batch_number'],
@@ -256,6 +267,7 @@ class PurchaseController extends Controller
                             'purchase_price' => $change['purchase_price'],
                             'sale_price' => $change['sale_price'],
                         ]);
+                        $this->logPurchaseEdit($stock, 0, $change['qty_change'], $purchase, $request->invoice_number);
                     }
                 }
             }
@@ -303,6 +315,23 @@ class PurchaseController extends Controller
             \Log::error('Error updating purchase: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
             return back()->with('error', 'Error updating purchase: ' . $e->getMessage())->withInput();
         }
+    }
+
+    /**
+     * Stock-log entry for a quantity change caused by editing a purchase.
+     */
+    private function logPurchaseEdit(\App\Models\Stock $stock, int $previous, int $change, Purchase $purchase, ?string $invoiceNumber): void
+    {
+        \App\Models\StockLog::create([
+            'stock_id' => $stock->id,
+            'user_id' => auth()->id(),
+            'type' => $change > 0 ? 'transfer_in' : 'adjustment',
+            'quantity_changed' => $change,
+            'previous_quantity' => $previous,
+            'new_quantity' => $previous + $change,
+            'reason' => 'Purchase ' . ($invoiceNumber ?: $purchase->invoice_number) . ' edited',
+            'reference_id' => $purchase->id,
+        ]);
     }
 
     public function importFile(Request $request)

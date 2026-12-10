@@ -1,10 +1,32 @@
 <x-admin-layout>
     <x-slot name="header">
-            {{ __('Edit Purchase') }}
+        <div class="flex items-center gap-2 text-sm">
+            <a href="{{ route('purchases.index') }}" class="text-slate-400 hover:text-teal-700">Purchases</a>
+            <i class="fas fa-chevron-right text-[10px] text-slate-300"></i>
+            <a href="{{ route('purchases.show', $purchase) }}" class="text-slate-400 hover:text-teal-700">{{ $purchase->invoice_number }}</a>
+            <i class="fas fa-chevron-right text-[10px] text-slate-300"></i>
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">Edit Purchase</h2>
+        </div>
     </x-slot>
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+            @if($hasReturns)
+                <div class="mb-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900" role="alert">
+                    <span class="mt-0.5 w-6 h-6 shrink-0 rounded-full bg-amber-500 text-white grid place-items-center"><i class="fas fa-lock text-[11px]"></i></span>
+                    <p class="text-sm"><span class="font-semibold">This purchase can’t be edited.</span> A supplier return has already been recorded against it, so changing its items would make the return and stock records disagree.</p>
+                </div>
+            @endif
+
+            <div class="mb-6 bg-white shadow-sm sm:rounded-lg px-5 py-4 flex flex-wrap items-center gap-x-8 gap-y-2 text-sm">
+                <div><p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Bill no.</p><p class="font-semibold text-slate-900">{{ $purchase->invoice_number }}</p></div>
+                <div><p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Supplier</p><p class="font-medium text-slate-700">{{ $purchase->supplier->name ?? '—' }}</p></div>
+                <div><p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Branch</p><p class="font-medium text-slate-700">{{ $purchase->branch->name ?? '—' }}</p></div>
+                <div><p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Original total</p><p class="font-medium text-slate-700 tabular-nums">{{ setting('currency_symbol', '₹') }}{{ number_format($purchase->total_amount, 2) }}</p></div>
+                <div><p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Items</p><p class="font-medium text-slate-700">{{ $purchase->purchaseItems->count() }}</p></div>
+                <p class="basis-full text-xs text-slate-500"><i class="fas fa-circle-info text-teal-600 mr-1"></i> Saving adds stock for new or increased lines and removes it for reduced or deleted lines (only if those units haven’t been sold yet). Every change is written to the stock log.</p>
+            </div>
+
             <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6 text-gray-900">
                     
@@ -104,7 +126,7 @@
 
                         <div class="mt-6 flex justify-end border-t pt-4">
                             <a href="{{ route('purchases.index') }}" class="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 mr-3">Cancel</a>
-                            <button type="submit" class="bg-medical-primary border border-transparent rounded-md shadow-sm py-2 px-4 inline-flex justify-center text-sm font-medium text-white hover:bg-blue-700">
+                            <button type="submit" @disabled($hasReturns) class="bg-medical-primary border border-transparent rounded-md shadow-sm py-2 px-4 inline-flex justify-center text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed">
                                 Save Changes & Update Stock
                             </button>
                         </div>
